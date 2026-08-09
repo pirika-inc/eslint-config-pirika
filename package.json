@@ -1,25 +1,59 @@
 {
   "name": "eslint-config-pirika",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "eslint / prettier config for Pirika projects",
-  "main": "index.js",
-  "bin": {
-    "eslint-config-pirika-install-deps": "bin/install-deps",
-    "eslint-config-pirika-install-deps-react": "bin/install-deps-react"
-  },
-  "peerDependencies": {
-    "eslint": ">= 6",
-    "prettier": ">= 2.5.1",
-    "@typescript-eslint/eslint-plugin": ">= 6",
-    "@typescript-eslint/parser": ">= 6",
-    "eslint-config-prettier": ">= 8.3.0",
-    "eslint-plugin-prefer-arrow": "^1.2.3"
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./react": "./react.js",
+    "./prettier-config": {
+      "require": "./prettier-config.cjs",
+      "default": "./prettier-config.js"
+    }
   },
   "files": [
     "index.js",
     "react.js",
-    "prettier-config.js"
+    "shared.js",
+    "prettier-config.js",
+    "prettier-config.cjs"
   ],
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "prettier": "^3.9.6",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "eslint": "^9.39.5",
+    "prettier": ">=3",
+    "typescript": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "prettier": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-prefer-arrow-functions": "^3.10.1",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.9.0",
+    "typescript-eslint": "^8.66.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/pirika-inc/eslint-config-pirika.git"

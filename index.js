@@ -1,58 +1,38 @@
-module.exports = {
-  env: {
-    es2021: true,
-  },
-  extends: [
-    "airbnb-base",
-    "plugin:import/errors",
-    "plugin:import/warnings",
-    "plugin:import/typescript",
-    "plugin:@typescript-eslint/recommended-type-checked",
-    "prettier",
-  ],
-  parser: "@typescript-eslint/parser",
-  parserOptions: {
-    ecmaVersion: 12,
-    project: "./tsconfig.eslint.json",
-    sourceType: "module",
-    tsConfigRootDir: __dirname,
-  },
-  plugins: ["@typescript-eslint", "import", "prefer-arrow"],
-  rules: {
-    "no-use-before-define": "off",
-    "@typescript-eslint/no-use-before-define": ["error"],
-    "lines-between-class-members": [
-      "error",
-      "always",
-      {
-        exceptAfterSingleLine: true,
-      },
-    ],
-    "no-void": [
-      `error`,
-      {
-        allowAsStatement: true,
-      },
-    ],
-    "import/extensions": [
-      "error",
-      "ignorePackages",
-      {
-        js: "never",
-        jsx: "never",
-        ts: "never",
-        tsx: "never",
-      },
-    ],
-    "prefer-arrow/prefer-arrow-functions": [
-      "error",
-      {
-        disallowPrototype: true,
-        singleReturnOnly: false,
-        classPropertiesAllowed: false,
-      },
-    ],
-  },
-  overrides: [],
-  root: true,
-};
+import globals from "globals";
+
+import {
+  createSharedConfig,
+  eslintConfigPrettier,
+  ignorePatterns,
+  jsFallbackConfig,
+} from "./shared.js";
+
+export { ignorePatterns };
+
+/**
+ * 非 React プロジェクト用の ESLint 設定を生成する
+ * @param {object}   [options]
+ * @param {string}    options.tsconfigRootDir 利用側の import.meta.dirname
+ * @param {string}   [options.project]        import 解決用 tsconfig (既定: "tsconfig.json")
+ * @param {string[]} [options.files]          適用対象 (既定: ["**\/*.{ts,mts,cts}"])
+ * @param {string[]} [options.ignores]        無視パターン (既定: ignorePatterns)
+ * @returns {import('eslint').Linter.Config[]}
+ */
+export const createConfig = ({
+  tsconfigRootDir,
+  project = "tsconfig.json",
+  files = ["**/*.{ts,mts,cts}"],
+  ignores = ignorePatterns,
+} = {}) => [
+  { ignores },
+  ...createSharedConfig({
+    tsconfigRootDir,
+    project,
+    files,
+    globalDefs: { ...globals.node, ...globals.es2021 },
+  }),
+  jsFallbackConfig,
+  eslintConfigPrettier,
+];
+
+export default createConfig;
