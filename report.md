@@ -19,7 +19,7 @@
 > 注記: 本リポジトリは公開リポジトリのため、社内の非公開プロジェクト名は匿名化している。
 > 本 config を利用している 5 プロジェクトを 利用側 A〜E、本 config を使わず独自に v9 移行済みの
 > プロジェクトを 別系統 F、v9/v10 移行の参考にした社内の別プロジェクトを 参考 P / 参考 Q と表記する。
-> 実測データはすべて実在のプロジェクトから取得したもので、対応表は社内で別途管理する。
+> 実測データはすべて実在のプロジェクトから取得したもので、対応表は社内の非公開リポジトリの issue に記載している。
 
 本レポートのゴールは調査結果の確定まで。 実装 (ファイル書き換え) は別セッションで、本レポートの第 7〜9 章をそのまま手順書として実施する。
 
@@ -32,7 +32,7 @@
 3. `eslint-plugin-react-compiler` は採用しない。`eslint-plugin-react-hooks@^7` で置き換える。 v7 が React Compiler の診断ルールを全て吸収済みであることを実測で確認した (§5)。ユーザ要件「react compiler での最適化がかかるようにしたい」は v7 の `recommended-latest` で満たされる。
 4. ルール数は 286 → 221。廃止 104 件はほぼ全てが (a) Prettier と役割が重なる整形系、(b) クラスコンポーネント時代の React ルール、(c) typescript-eslint v8 で改名/統合された旧ルール。新規 39 件のうち 17 件が react-hooks で、これは現状 1 件も有効になっていない 領域である (§6)。
 5. パッケージは ESM + ファクトリ関数形式に作り替え、v2.0.0 の破壊的変更としてリリースする (§7)。
-6. 実測した移行コスト: **利用側 C** の複製で `eslint .` → 計 639 件が `--fix` 1 回で 97 件まで減る。残る 97 件のうち 56 件は `@typescript-eslint/no-empty-object-type` の 1 パターン (§10.3)。
+6. 実測した移行コスト: 利用側 C の複製で `eslint .` → 計 639 件が `--fix` 1 回で 97 件まで減る。残る 97 件のうち 56 件は `@typescript-eslint/no-empty-object-type` の 1 パターン (§10.3)。
    ただし `--fix` はビルドを壊しうる — 実測で `tsc --noEmit` が 0 エラーから 1 エラーになった。移行手順に型チェックを必須ステップとして組み込んでいる (§10.1)。
 7. 提案する 3 ファイル構成 (`shared.js` / `index.js` / `react.js`) は 実際に組み立てて実リポジトリに適用するところまで検証済み (§8)。検証の過程で「型付きルールを `files` でスコープしないと `eslint .` が例外終了する」という致命的な問題を発見・修正している。
 
@@ -54,18 +54,18 @@ bin/install-deps-react … React 用の peer 依存を npm install する CLI
 
 | リポジトリ | 参照 | eslint | react | 備考 |
 | --- | --- | --- | --- | --- |
-| **利用側 A** | `eslint-config-pirika/react` | 8 系 | 17 | |
-| **利用側 B** | `eslint-config-pirika/react` | ^8.27.0 | 18 | |
-| **利用側 C** | `eslint-config-pirika/react` | ^8.27.0 | 18 | 唯一 node_modules が存在し実測可能だった |
-| **利用側 D** | `eslint-config-pirika/react` | ^8.0.0 | 17 | クラスコンポーネントが残存。独自 override 多数 |
-| **利用側 E** | `eslint-config-pirika/react` | ^8.0.0 | 17 | |
-| **別系統 F** | 参照なし (独自 flat config) | ^9.39.4 | 19 | 既に v9 移行済み。react-hooks ^7.1.1 を使用 |
+| 利用側 A | `eslint-config-pirika/react` | 8 系 | 17 | |
+| 利用側 B | `eslint-config-pirika/react` | ^8.27.0 | 18 | |
+| 利用側 C | `eslint-config-pirika/react` | ^8.27.0 | 18 | 唯一 node_modules が存在し実測可能だった |
+| 利用側 D | `eslint-config-pirika/react` | ^8.0.0 | 17 | クラスコンポーネントが残存。独自 override 多数 |
+| 利用側 E | `eslint-config-pirika/react` | ^8.0.0 | 17 | |
+| 別系統 F | 参照なし (独自 flat config) | ^9.39.4 | 19 | 既に v9 移行済み。react-hooks ^7.1.1 を使用 |
 
-**別系統 F** は本 config を使わず独自に v9 flat config へ移行済み。移行後は本 config に寄せ直す候補だが、本レポートのスコープ外とする。
+別系統 F は本 config を使わず独自に v9 flat config へ移行済み。移行後は本 config に寄せ直す候補だが、本レポートのスコープ外とする。
 
 ### 2.3 現状の有効ルール数 (実測)
 
-**利用側 C** で `eslint --print-config` を実行して算出:
+利用側 C で `eslint --print-config` を実行して算出:
 
 | 名前空間 | 有効ルール数 |
 | --- | ---: |
@@ -199,7 +199,7 @@ set-state-in-render(error), unsupported-syntax(warn), config(error), gating(erro
 理由:
 - React Compiler の診断は react-hooks v7 に統合済みで、単独プラグイン (1 ルール) より カバレッジが広い。
 - 単独プラグインは RC 停滞中。共有 config の依存に RC 版を載せると、利用側リポジトリ全てが RC に固定される。
-- 社内先行事例 **別系統 F** が既に react-hooks `^7.1.1` + `set-state-in-effect` / `immutability` を使っており、社内の実績もこちら側にある。
+- 社内先行事例 別系統 F が既に react-hooks `^7.1.1` + `set-state-in-effect` / `immutability` を使っており、社内の実績もこちら側にある。
 
 これは要件の否定ではなく実現手段の置換である。「react compiler の最適化がかかるかを lint で検査する」という目的は満たされる。
 
@@ -298,9 +298,9 @@ react/state-in-constructor, react/static-property-placement
 - `sort-comp` / `state-in-constructor` / `prefer-stateless-function` / `no-did-update-set-state` / `no-will-update-set-state` / `no-access-state-in-setstate` / `no-arrow-function-lifecycle` / `no-redundant-should-component-update` / `no-unused-class-component-methods` / `static-property-placement` / `prefer-es6-class` — クラス専用。関数コンポーネントでは無意味。
 - `forbid-prop-types` / `forbid-foreign-prop-types` / `default-props-match-prop-types` / `no-unused-prop-types` / `prefer-exact-props` / `no-typos` — PropTypes 前提。TS では不要 (既に `react/prop-types` は off)。
 - `jsx-uses-react` — `jsx-runtime` config が off にする (React 17+ の新 JSX 変換)。
-- `jsx-props-no-spreading` / `destructuring-assignment` / `jsx-no-bind` — 利用側リポジトリで既に大量に off 指定されている実績があり (**利用側 D**, `利用側 C`)、維持コストに見合わない。
+- `jsx-props-no-spreading` / `destructuring-assignment` / `jsx-no-bind` — 利用側リポジトリで既に大量に off 指定されている実績があり (利用側 D, `利用側 C`)、維持コストに見合わない。
 
-> 副次効果: **利用側 D** の `react/destructuring-assignment` / `react/state-in-constructor` / `react/jsx-props-no-spreading` の override が全て不要になる。
+> 副次効果: 利用側 D の `react/destructuring-assignment` / `react/state-in-constructor` / `react/jsx-props-no-spreading` の override が全て不要になる。
 
 #### (c) `@typescript-eslint` 8 件 — v8 で改名・統合済み
 
@@ -386,7 +386,7 @@ airbnb 廃止に伴い消えるが、実バグ検出・セキュリティ上の�
 | ルール | 判断 |
 | --- | --- |
 | `@typescript-eslint/no-use-before-define` | 維持 |
-| `@typescript-eslint/explicit-member-accessibility` | 維持。**利用側 D** にクラスが残るため引き続き機能する |
+| `@typescript-eslint/explicit-member-accessibility` | 維持。利用側 D にクラスが残るため引き続き機能する |
 | `lines-between-class-members` | 維持。同上 |
 | `no-void` (`allowAsStatement`) | 維持 |
 | `import-x/extensions` | 維持。README に記載の「svg 等は拡張子必須」の意図を保つ。参考 P は off にしているが本 config では引き継ぐ |
@@ -395,7 +395,7 @@ airbnb 廃止に伴い消えるが、実バグ検出・セキュリティ上の�
 | `react/react-in-jsx-scope` off | 維持 (`react/configs.flat["jsx-runtime"]` が担当) |
 | `react/function-component-definition` | 維持しつつ強化。旧: `["function-expression", "arrow-function"]` 両許容 → 新: `"arrow-function"` のみ。ユーザ方針「arrow-functions は必ず残す」と整合し、参考 P も同じ |
 | `react/prop-types` / `react/require-default-props` off | 維持。ただし旧設定では `/*.tsx` override 限定だったのを 全ファイルに適用する (`.ts` に PropTypes を書くことはないため実害なし) |
-| `@typescript-eslint/no-shadow` | 新規追加。**利用側 D** が独自に入れていたものを共通化 (enum 対応) |
+| `@typescript-eslint/no-shadow` | 新規追加。利用側 D が独自に入れていたものを共通化 (enum 対応) |
 | `@typescript-eslint/no-unused-vars` (`^_` 許容) | 新規追加。参考 P を踏襲 |
 | `@typescript-eslint/no-empty-object-type` (`allowInterfaces: "always"`) | 新規追加。参考 P を踏襲 |
 
@@ -495,7 +495,7 @@ airbnb 廃止に伴い消えるが、実バグ検出・セキュリティ上の�
 | `react.js` の `createConfig()` がロードでき有効ルール数が一致するか | 221 件 (§6.1 の想定と一致) |
 | `index.js` (非 React) の `createConfig()` | 136 件 (core 74 / ts 49 / import-x 12 / prefer-arrow-functions 1、react・a11y を含まないことを確認) |
 | 単一ファイル版と分割版で有効ルール集合が一致するか | 完全一致 |
-| **利用側 C** へ `eslint 'src//*.{ts,tsx}'` で適用 | error 80 / warning 553 |
+| 利用側 C へ `eslint 'src//*.{ts,tsx}'` で適用 | error 80 / warning 553 |
 | 同リポジトリへ `eslint .` (グロブ無し) で適用 | error 85 / warning 554 / 251 ファイル — 例外終了なし |
 
 つまり以下のコードは机上案ではなく、実際に動作した構成の写しである。
@@ -932,11 +932,11 @@ rm .eslintrc.js .eslintrc.cjs .eslintignore   # 存在するもののみ
 
 | リポジトリ | `package.json` の `type` | 作成するファイル |
 | --- | --- | --- |
-| **利用側 B** | `module` | `eslint.config.js` |
-| **利用側 C** | `module` | `eslint.config.js` |
-| **利用側 A** | なし (CJS) | `eslint.config.mjs` |
-| **利用側 D** | なし (CJS) | `eslint.config.mjs` |
-| **利用側 E** | なし (CJS) | `eslint.config.mjs` |
+| 利用側 B | `module` | `eslint.config.js` |
+| 利用側 C | `module` | `eslint.config.js` |
+| 利用側 A | なし (CJS) | `eslint.config.mjs` |
+| 利用側 D | なし (CJS) | `eslint.config.mjs` |
+| 利用側 E | なし (CJS) | `eslint.config.mjs` |
 
 `.eslintignore` の中身は `createConfig({ ignores: [...] })` に移す。
 
@@ -951,7 +951,7 @@ npx eslint --fix .
 npx tsc --noEmit
 ```
 
-> `--fix` はビルドを壊しうる。 **利用側 C** の複製で実測したところ、`--fix` 前は `tsc --noEmit` が 0 エラーだったのに、`--fix` 後に TS2322 が 1 件発生した。
+> `--fix` はビルドを壊しうる。 利用側 C の複製で実測したところ、`--fix` 前は `tsc --noEmit` が 0 エラーだったのに、`--fix` 後に TS2322 が 1 件発生した。
 >
 > 原因は `@typescript-eslint/no-unnecessary-type-assertion` の誤検知:
 >
@@ -984,7 +984,7 @@ npx eslint .
 
 ### 10.3 リポジトリ別の注意点
 
-#### **利用側 C** (実測済み)
+#### 利用側 C (実測済み)
 
 新設定を実際に適用した結果 (`eslint 'src//*.{ts,tsx}'`):
 
@@ -1038,7 +1038,7 @@ npx eslint .
 
 主要な作業は `@typescript-eslint/no-empty-object-type` の 56 件 (redux container の `React.FC<{}>` 相当パターン)。まずリポジトリ側で `"off"` にして移行を通し、別 issue で解消するのが現実的。
 
-#### **利用側 D**
+#### 利用側 D
 
 クラスコンポーネントが残るため最も差分が大きいと予想される (node_modules 未取得のため未実測)。既存 override のうち:
 
@@ -1046,11 +1046,11 @@ npx eslint .
 - 維持が必要: `jsx-a11y/label-has-associated-control`, `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions` (いずれも recommended に含まれるため引き続き発火する)、redux-saga のコードに対する `@typescript-eslint/unbound-method`
 - 新たに大量発生する見込み: `prefer-arrow-functions/prefer-arrow-functions` はクラスメソッドには効かないが、`react/function-component-definition` を `arrow-function` のみに絞ったため関数式で書かれたコンポーネントが違反になる
 
-#### **利用側 A**, **利用側 B**, **利用側 E**
+#### 利用側 A, 利用側 B, 利用側 E
 
-いずれも `.eslintrc` に独自 override がなく、**利用側 C** と同傾向と予想される。node_modules 未取得のため未実測。移行前に §11 の手順で必ず実測すること。
+いずれも `.eslintrc` に独自 override がなく、利用側 C と同傾向と予想される。node_modules 未取得のため未実測。移行前に §11 の手順で必ず実測すること。
 
-#### **別系統 F**
+#### 別系統 F
 
 既に独自の v9 flat config で運用中。本 config への寄せ直しは別タスクとする。react-hooks は既に `^7.1.1` を使用しており、思想は一致している。
 
@@ -1133,7 +1133,7 @@ node -e 'import("./index.js").then(m=>console.log(m.createConfig({tsconfigRootDi
 | 2 | `eslint-plugin-react` / `jsx-a11y` の v10 対応時期が未定 | 中 | v9 で固定。上流 issue #3977 / #1075 を定期ウォッチ |
 | 2b | `--fix` が型アサーションを誤って除去しビルドを壊す (§10.1 の囲み) | 高 | 移行手順に `tsc --noEmit` を必須ステップとして組み込み済み |
 | 2c | `projectService: true` は tsconfig の `include` 外の `.ts/.tsx` で `... was not found by the project service` を出す | 中 | 未検証 (node_modules がある 1 リポジトリでは発生せず)。全利用側に `tsconfig.eslint.json` が存在するのは「アプリの tsconfig が lint 対象を網羅していない」証拠なので、発生したら `createConfig({ project: "tsconfig.eslint.json" })` を渡すか `projectService: { allowDefaultProject: [...] }` を指定する。ファクトリは既に `project` を受け取れる |
-| 3 | 5 つの利用側リポジトリのうち 4 つは node_modules 未取得で未実測 | 中 | §11.2 の手順で移行前に必ず実測。特に **利用側 D** |
+| 3 | 5 つの利用側リポジトリのうち 4 つは node_modules 未取得で未実測 | 中 | §11.2 の手順で移行前に必ず実測。特に 利用側 D |
 | 4 | `react-hooks` recommended-latest は React Compiler 診断を error で入れる | 中 | 利用側 C では 0 件だったが、他リポジトリで多発したら該当リポジトリ側で `warn` に落とす |
 | 5 | `import-x/order` により初回に大きな差分が出る (利用側 C で 492 件) | 低 | `--fix` 一発。移行 PR とは別コミットに分けてレビュー負荷を下げる |
 | 6 | `prettier-config` が ESM 化。CJS からの `require()` は `.cjs` 側で担保 | 低 | dual export で対応済み |
@@ -1162,8 +1162,8 @@ node -e 'import("./index.js").then(m=>console.log(m.createConfig({tsconfigRootDi
 
 利用側 (本パッケージのリリース後、リポジトリごとに別 issue / 別 PR):
 
-11. **利用側 C** — 実測済み。最初の移行対象として推奨
-12. **利用側 B**
-13. **利用側 A**
-14. **利用側 E**
-15. **利用側 D** — 最も差分が大きい見込み。最後に実施
+11. 利用側 C — 実測済み。最初の移行対象として推奨
+12. 利用側 B
+13. 利用側 A
+14. 利用側 E
+15. 利用側 D — 最も差分が大きい見込み。最後に実施
