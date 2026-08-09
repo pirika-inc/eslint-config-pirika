@@ -1,6 +1,9 @@
 # eslint-config-pirika ESLint v9 対応 調査レポート
 
-作成日: 2026-08-09 / 対象リポジトリ: `eslint-config-pirika` (v1.0.2, branch: develop)
+作成日: 2026-08-09 / 対象リポジトリ: `eslint-config-pirika`
+
+現行の最新リリースは **v2.0.0**（npm `latest` / tag `2.0.0`）。ただし v2.0.0 は `main` にのみ入っており **`develop` へ backmerge されていない**（`develop` の `package.json` は `1.0.2` のまま）。
+v2.0.0 の `index.js` / `react.js` / `prettier-config.js` は `develop` と**バイト単位で同一**（バージョン番号のみの変更）であり、本レポートのルール分析はそのまま有効である。
 
 ---
 
@@ -12,7 +15,7 @@
 | 成果物レベル | 実装着手できる詳細度。目標ファイルの全文と利用側の移行手順まで含む |
 | 公開範囲 | 公開 (本リポジトリは public のため、社外から閲覧可能) |
 | 非掲載事項 | 社内の非公開リポジトリ名・内部パス・業務コード、顧客名、認証情報、本番環境の固有情報 |
-| 用語 | 「旧設定」= v1.0.2 の `.eslintrc` 形式 / 「新設定」= 本レポートが提案する flat config |
+| 用語 | 「旧設定」= v2.0.0 までの `.eslintrc` 形式 / 「新設定」= 本レポートが提案する flat config |
 | 図形式 | 表とコードブロックのみ (図版なし) |
 | 出力先 | 本リポジトリ直下の `report.md` |
 
@@ -31,7 +34,7 @@
 2. `eslint-config-airbnb` / `airbnb-base` は廃止する。 代替は `@eslint/js` recommended + `typescript-eslint` recommendedTypeChecked + 各プラグインの recommended + airbnb から選抜した実バグ検出系ルール。
 3. `eslint-plugin-react-compiler` は採用しない。`eslint-plugin-react-hooks@^7` で置き換える。 v7 が React Compiler の診断ルールを全て吸収済みであることを実測で確認した (§5)。ユーザ要件「react compiler での最適化がかかるようにしたい」は v7 の `recommended-latest` で満たされる。
 4. ルール数は 286 → 221。廃止 104 件はほぼ全てが (a) Prettier と役割が重なる整形系、(b) クラスコンポーネント時代の React ルール、(c) typescript-eslint v8 で改名/統合された旧ルール。新規 39 件のうち 17 件が react-hooks で、これは現状 1 件も有効になっていない 領域である (§6)。
-5. パッケージは ESM + ファクトリ関数形式に作り替え、v2.0.0 の破壊的変更としてリリースする (§7)。
+5. パッケージは ESM + ファクトリ関数形式に作り替え、v3.0.0 の破壊的変更としてリリースする (§7)。
 6. 実測した移行コスト: 利用側 C の複製で `eslint .` → 計 639 件が `--fix` 1 回で 97 件まで減る。残る 97 件のうち 56 件は `@typescript-eslint/no-empty-object-type` の 1 パターン (§10.3)。
    ただし `--fix` はビルドを壊しうる — 実測で `tsc --noEmit` が 0 エラーから 1 エラーになった。移行手順に型チェックを必須ステップとして組み込んでいる (§10.1)。
 7. 提案する 3 ファイル構成 (`shared.js` / `index.js` / `react.js`) は 実際に組み立てて実リポジトリに適用するところまで検証済み (§8)。検証の過程で「型付きルールを `files` でスコープしないと `eslint .` が例外終了する」という致命的な問題を発見・修正している。
@@ -403,9 +406,9 @@ airbnb 廃止に伴い消えるが、実バグ検出・セキュリティ上の�
 
 ## 7. パッケージ設計の変更
 
-### 7.1 flat config 化に伴う破壊的変更 → v2.0.0
+### 7.1 flat config 化に伴う破壊的変更 → v3.0.0
 
-| 項目 | v1.0.2 | v2.0.0 |
+| 項目 | v2.0.0 まで | v3.0.0 |
 | --- | --- | --- |
 | モジュール形式 | CJS (`module.exports`) | ESM (`"type": "module"`) |
 | エントリ | `main` | `exports` マップ |
@@ -438,7 +441,7 @@ airbnb 廃止に伴い消えるが、実バグ検出・セキュリティ上の�
 ```jsonc
 {
   "name": "eslint-config-pirika",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "eslint / prettier config for Pirika projects",
   "type": "module",
   "exports": {
@@ -918,7 +921,7 @@ npm uninstall \
   eslint-plugin-react-compiler \
   @typescript-eslint/eslint-plugin @typescript-eslint/parser
 
-npm i -D eslint@^9.39.5 eslint-config-pirika@^2.0.0 prettier@^3
+npm i -D eslint@^9.39.5 eslint-config-pirika@^3.0.0 prettier@^3
 ```
 
 > `eslint-plugin-react-compiler` の削除は必須。残っていると react-hooks が壊れる (§5.3)。
@@ -1146,12 +1149,14 @@ node -e 'import("./index.js").then(m=>console.log(m.createConfig({tsconfigRootDi
 
 本リポジトリ側:
 
+0. **前提**: `main` にのみ入っている v2.0.0 を `develop` へ backmerge する。現状 `develop` の `package.json` は `1.0.2` のままで、ここから 3.0.0 に上げると履歴が飛ぶ
+
 1. `shared.js` を新規作成 (§8.1)
 2. `index.js` を全面書き換え (§8.2)
 3. `react.js` を全面書き換え (§8.3)
 4. `prettier-config.js` を ESM 化 + `prettier-config.cjs` を追加 (§8.4)
 5. `bin/install-deps`, `bin/install-deps-react` を削除
-6. `package.json` を §7.3 の内容に更新 (version 2.0.0, type: module, exports, files, deps)
+6. `package.json` を §7.3 の内容に更新 (version 3.0.0, type: module, exports, files, deps)
 7. `README.md` を §9 の方針で更新
 8. `.github/workflows/release.yaml` の更新 (下記の問題を確認済み)
    - `node-version: '16.x'` → Node 16 は EOL。ESM + `exports` マップ + `engines: >=20.11.0` の構成に合わせ 20.x 以上に上げる
