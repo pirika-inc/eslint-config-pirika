@@ -1128,6 +1128,8 @@ node -e 'import("./index.js").then(m=>console.log(m.createConfig({tsconfigRootDi
 この数値から乖離した場合は、いずれかの config 断片の展開漏れ (参考 P で起きたのと同種の事故、§3.1) を疑う。
 
 > 実装セッションでの追記: 上記の期待値は実装後の `scripts/verify.mjs` および実際の利用側リポジトリ (open-data-page) への適用で確認済み。ただし §12 リスク2c で「未検証」としていた `projectService` の tsconfig 未対応ファイルへの適用は、open-data-page の `vite.config.ts` で実際に fatal error として再現した。原因は `project` オプションが import 解決 (`createTypeScriptImportResolver`) にしか渡されておらず `parserOptions` には渡っていなかったこと (`projectService: true` は常に `tsconfig.json` を自動探索し、`project` の値を見ない)。対応として `parserOptions` を `projectService: true` から classic `project` モードに変更し、`ignorePatterns` の設定ファイル用パターンに `.ts`/`.mts`/`.cts` を追加した。
+>
+> さらに open-data-page への draft PR 適用時、`import-x/no-named-as-default` が `redux-logger` / `typescript-fsa` / `react-google-charts` 等 (`export as namespace` 形式の UMD 型定義を持つ CJS ライブラリ) のデフォルトインポート全てで誤検知することが判明した。§6.2(d) で無効化済みの `import-x/no-named-as-default-member` と同根の問題のため、同様に無効化した。この結果、有効ルール数は `eslint-config-pirika/react` が 220 件、`eslint-config-pirika` が 135 件に変わっている (`import-x` が 12→11 件)。`scripts/verify.mjs` の `MIN_RULES` (200 / 130) はこの変更後も余裕を持って通る。
 
 ---
 

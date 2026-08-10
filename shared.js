@@ -116,10 +116,12 @@ export const sharedRules = {
     "ignorePackages",
     { js: "never", jsx: "never", ts: "never", tsx: "never" },
   ],
-  // TS コンパイラが同等の検査をする。`export =` 形式の .d.ts (react 等) で
-  // 誤検知するため明示的に無効化する
+  // TS コンパイラが同等の検査をする。`export =` 形式や `export as namespace` 形式の
+  // .d.ts (react, redux-logger, typescript-fsa 等の CJS/UMD 系ライブラリ) で
+  // デフォルトエクスポートと同名の named export が両方存在し誤検知するため無効化する
   "import-x/default": "off",
   "import-x/namespace": "off",
+  "import-x/no-named-as-default": "off",
   "import-x/no-named-as-default-member": "off",
   "import-x/first": "error",
   "import-x/newline-after-import": "error",
