@@ -463,7 +463,7 @@ airbnb 廃止に伴い消えるが、実バグ検出・セキュリティ上の�
   "peerDependencies": {
     "eslint": "^9.39.5",
     "prettier": ">=3",
-    "typescript": ">=5.0.0"
+    "typescript": ">=4.8.4 <6.1.0"
   },
   "peerDependenciesMeta": {
     "prettier":   { "optional": true },
@@ -1145,7 +1145,7 @@ node -e 'import("./index.js").then(m=>console.log(m.createConfig({tsconfigRootDi
 | 5 | `import-x/order` により初回に大きな差分が出る (利用側 C で 492 件) | 低 | `--fix` 一発。移行 PR とは別コミットに分けてレビュー負荷を下げる |
 | 6 | `prettier-config` が ESM 化。CJS からの `require()` は `.cjs` 側で担保 | 低 | dual export で対応済み |
 | 7 | `react/function-component-definition` を `arrow-function` のみに厳格化 | 低 | `--fix` 不可。関数式で書かれたコンポーネントを手で直す |
-| 8 | typescript-eslint の TS peer 上限は `>=4.8.4 <6.1.0`。参考 Q は既に TS 6 系 | 低 | 利用側プロジェクト群 側は TS 4〜5 系のため当面問題なし |
+| 8 | typescript-eslint の TS peer 上限は `>=4.8.4 <6.1.0`。参考 Q は既に TS 6 系 | 低 | 利用側プロジェクト群 側は TS 4〜5 系のため当面問題なし。~~本パッケージの peerDependencies を `typescript: ">=5.0.0"` としていたが根拠のない過剰な制約だった~~ → 実装セッションで open-data-page (TS 4.9.5) への適用時に `npm install` が peer conflict で失敗することが判明し、typescript-eslint 本来のサポート範囲 `>=4.8.4 <6.1.0` に合わせて修正済み |
 
 ---
 
