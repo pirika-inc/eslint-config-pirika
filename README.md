@@ -39,7 +39,7 @@ export default createConfig({
 | オプション | 既定値 | 説明 |
 | --- | --- | --- |
 | `tsconfigRootDir` | (必須) | 利用側の tsconfig 探索起点。`import.meta.dirname` を渡す |
-| `project` | `"tsconfig.json"` | import 解決に使う tsconfig のパス |
+| `project` | `"tsconfig.json"` | 型付き lint と import 解決に使う tsconfig のパス。lint 対象が tsconfig.json の `include` に収まらない場合は `tsconfig.eslint.json` 等を指定する |
 | `files` | non-React: `["**/*.{ts,mts,cts}"]` / React: `["**/*.{ts,tsx}"]` | 適用対象のファイルパターン |
 | `ignores` | 既定の無視パターン (`build`, `dist`, `node_modules` 等) | 無視パターンを上書きしたい場合に指定 |
 
@@ -118,6 +118,13 @@ export default [
 ### `eslint.config.js` を読み込んでくれない / `import.meta.dirname` が使えないと言われる
 
 `createConfig()` は `import.meta.dirname` の利用を前提としており ESM である必要がある。利用側の `package.json` に `"type": "module"` が無いリポジトリでは、ファイル名を `eslint.config.js` ではなく `eslint.config.mjs` にすること。
+
+### `Parsing error: ... was not found by the project service`
+
+lint 対象のファイルが `project` で指定した tsconfig の `include` に含まれていない。多くは `tsconfig.json` が `src` 配下しか含んでおらず、lint 対象がそれより広い場合に起きる。以下のいずれかで対応する。
+
+- lint 対象を広く含む tsconfig (`tsconfig.eslint.json` 等) を用意し、`createConfig({ project: "tsconfig.eslint.json" })` のように指定する
+- 該当ファイルが型チェック不要な設定ファイル等であれば `ignores` に追加する
 
 ### `ERR_PACKAGE_PATH_NOT_EXPORTED: Package subpath './v4' is not defined`
 

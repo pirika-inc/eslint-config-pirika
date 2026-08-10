@@ -1,14 +1,11 @@
 // リリース前の smoke test。
-// report.md §12 のリスク1「型付きルールが files 未指定だと eslint . が例外終了する」を
+// report.md §12 のリスク1「型付きルールが files 未指定だと eslint . が例外終了する」と
+// リスク2c「tsconfig の include 外のファイルで projectService が fatal error になる」を
 // 検出するため、実際に ESLint を fixture プロジェクトへ適用して確認する。
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-// ESLint の exit code: 0 = 問題なし, 1 = lint 違反あり (fixture 自体の違反は許容),
-// 2 = 設定エラー等による fatal error (これだけが検証失敗)
-const FATAL_EXIT_CODE = 2;
 
 const ESLINT_BIN = join(process.cwd(), "node_modules", ".bin", "eslint");
 
@@ -35,6 +32,9 @@ const withFixture = (fn) => {
     mkdirSync(join(dir, "src"));
     writeFileSync(join(dir, "src", "index.ts"), "export const x = 1;\n");
     writeFileSync(join(dir, "src", "component.tsx"), "export const C = () => <div />;\n");
+    // tsconfig の include ("src") に含まれないルート直下の設定ファイル。
+    // vite.config.ts 等の実例に相当する
+    writeFileSync(join(dir, "vite.config.ts"), "export default { plugins: [] };\n");
     return fn(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -54,11 +54,20 @@ const verify = (name, entry, probeFile) =>
       `import { createConfig } from ${JSON.stringify(entry)};\nexport default createConfig({ tsconfigRootDir: import.meta.dirname });\n`,
     );
 
-    // eslint . (グロブ無し) が例外終了 (exit 2) しないことを確認する。
-    // fixture 自体の lint 違反 (exit 1) は無視してよい
-    const lintAll = spawnSync(ESLINT_BIN, ["."], { cwd: dir, encoding: "utf8" });
-    if (lintAll.status === FATAL_EXIT_CODE) {
-      throw new Error(`${name}: \`eslint .\` exited with a fatal error:\n${lintAll.stderr || lintAll.stdout}`);
+    // eslint . (グロブ無し) が例外終了しないことを確認する。
+    // fixture 自体の lint 違反は無視してよいが、パースエラー等の fatal メッセージ
+    // (exit code はプロセスクラッシュ時の 2 だけでなく、ファイル単位の fatal でも
+    // 通常の lint 違反と同じ 1 になる) は見逃さないよう JSON 出力を検査する
+    const lintAll = spawnSync(ESLINT_BIN, [".", "-f", "json"], { cwd: dir, encoding: "utf8" });
+    if (lintAll.error || (lintAll.status !== 0 && lintAll.status !== 1)) {
+      throw new Error(`${name}: \`eslint .\` crashed:\n${lintAll.stderr || lintAll.stdout}`);
+    }
+    const results = JSON.parse(lintAll.stdout);
+    const fatalMessages = results.flatMap((r) => r.messages.filter((m) => m.fatal));
+    if (fatalMessages.length > 0) {
+      throw new Error(
+        `${name}: \`eslint .\` reported fatal errors:\n${fatalMessages.map((m) => m.message).join("\n")}`,
+      );
     }
 
     const printConfig = spawnSync(ESLINT_BIN, ["--print-config", probeFile], {

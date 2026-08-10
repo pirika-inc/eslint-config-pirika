@@ -1108,15 +1108,17 @@ console.log(Object.entries(m).sort((a,b)=>(b[1].e+b[1].w)-(a[1].e+a[1].w))
 本パッケージには現状テストがない。最低限、リリース前に以下を確認する。
 
 ```sh
-# 1. 両エントリがロードでき、有効ルール数が想定どおりか
+# 1. 両エントリがロードできること (createConfig(...).length は config 断片数であって
+#    有効ルール数ではない。本調査では 15 だった。ルール数は下記の --print-config で数える)
 node -e 'import("./react.js").then(m=>console.log(m.createConfig({tsconfigRootDir:process.cwd()}).length))'
 node -e 'import("./index.js").then(m=>console.log(m.createConfig({tsconfigRootDir:process.cwd()}).length))'
 
-# 2. 最小の TS/TSX プロジェクトに対して実行して落ちないこと
-#    (本調査では probe プロジェクトで検証済み)
+# 2. 最小の TS/TSX プロジェクトに対して eslint --print-config で有効ルール数を数え、
+#    eslint . (グロブ無し) が例外終了しないこと
+#    (本調査では probe プロジェクトで検証済み。実装セッションでは scripts/verify.mjs として自動化した)
 ```
 
-期待値 (本調査の実測値):
+期待値 (本調査の実測値。`eslint --print-config` の出力から `rules` のうち off でないものを数えた数):
 
 | エントリ | 有効ルール数 | 内訳 |
 | --- | ---: | --- |
@@ -1124,6 +1126,8 @@ node -e 'import("./index.js").then(m=>console.log(m.createConfig({tsconfigRootDi
 | `eslint-config-pirika` | 136 | core 74 / `@typescript-eslint` 49 / `import-x` 12 / `prefer-arrow-functions` 1 |
 
 この数値から乖離した場合は、いずれかの config 断片の展開漏れ (参考 P で起きたのと同種の事故、§3.1) を疑う。
+
+> 実装セッションでの追記: 上記の期待値は実装後の `scripts/verify.mjs` および実際の利用側リポジトリ (open-data-page) への適用で確認済み。ただし §12 リスク2c で「未検証」としていた `projectService` の tsconfig 未対応ファイルへの適用は、open-data-page の `vite.config.ts` で実際に fatal error として再現した。原因は `project` オプションが import 解決 (`createTypeScriptImportResolver`) にしか渡されておらず `parserOptions` には渡っていなかったこと (`projectService: true` は常に `tsconfig.json` を自動探索し、`project` の値を見ない)。対応として `parserOptions` を `projectService: true` から classic `project` モードに変更し、`ignorePatterns` の設定ファイル用パターンに `.ts`/`.mts`/`.cts` を追加した。
 
 ---
 

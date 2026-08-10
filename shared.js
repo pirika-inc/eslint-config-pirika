@@ -14,8 +14,10 @@ export const ignorePatterns = [
   "**/node_modules/**",
   "**/public/**",
   "**/*.min.js",
-  // 型情報を持たない設定ファイル群。型付き lint の対象外
-  "**/*.config.{js,cjs,mjs}",
+  // 型情報を持たない設定ファイル群。型付き lint の対象外。
+  // vite.config.ts 等は tsconfig の include に含まれないことが多く、
+  // 含めると projectService がファイルを解決できずに fatal error になる
+  "**/*.config.{js,cjs,mjs,ts,mts,cts}",
   "**/config.*.js",
   "**/.*rc.{js,cjs,mjs}",
   "**/*.setup.{js,cjs,mjs}",
@@ -140,7 +142,7 @@ export const sharedRules = {
  * 共通の flat config 断片を組み立てる
  * @param {object}   options
  * @param {string}   options.tsconfigRootDir 利用側の tsconfig 探索起点 (import.meta.dirname を渡す)
- * @param {string}   options.project         import 解決に使う tsconfig のパス
+ * @param {string}   options.project         型付き lint と import 解決に使う tsconfig のパス
  * @param {object}   options.globalDefs      languageOptions.globals に展開するグローバル定義
  * @param {string[]} options.files           適用対象のファイルパターン
  * @returns {import('eslint').Linter.Config[]}
@@ -157,8 +159,10 @@ export const createSharedConfig = ({ tsconfigRootDir, project, globalDefs, files
     languageOptions: {
       globals: globalDefs,
       parserOptions: {
-        // projectService を使うと利用側の tsconfig を自動で解決できる
-        projectService: true,
+        // projectService は常に "tsconfig.json" という名前の設定ファイルを自動探索するため、
+        // project で任意の名前の tsconfig (tsconfig.eslint.json 等) を渡せるよう classic
+        // project モードを使う
+        project,
         tsconfigRootDir,
       },
     },
